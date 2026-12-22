@@ -2,11 +2,29 @@ package io.github.lukestephenson.mapper
 
 import io.github.lukestephenson.mapper.sourcecode.SourceLocation
 
-trait Mapper[T, S] {
+import scala.util.Try
+
+trait Mapper[T, S] { outer =>
   def map(value: T)(using sourceLocation: SourceLocation): Either[Error, S]
+
+  def translate[B](f: S => B): Mapper[T, B] = new Mapper[T, B] {
+    def map(value: T)(using sourceLocation: SourceLocation): Either[Error, B] =
+      outer.map(value).map(f)
+  }
+
+  def translateTry[B](f: S => Try[B]): Mapper[T, B] = new Mapper[T, B] {
+    def map(value: T)(using sourceLocation: SourceLocation): Either[Error, B] =
+      outer.map(value).flatMap { s =>
+        f(s).toEither.left.map(t => Error(t.getMessage, List(sourceLocation)))
+      }
+  }
 }
 
 object Mapper {
+  def from[T, S](f: T => S): Mapper[T, S] = idMapper[T].translate(f)
+
+  def fromTry[T, S](f: T => Try[S]): Mapper[T, S] = idMapper[T].translateTry(f)
+
   given idMapper[A]: Mapper[A, A] with {
     def map(value: A)(using sourceLocation: SourceLocation): Either[Error, A] = Right(value)
   }
@@ -41,5 +59,10 @@ object Mapper {
 
       mapper.map(value)
     }
+  }
+
+  extension [T](result: Either[Error, T]) {
+    def inBranch(branch: String)(using sourceLocation: SourceLocation): Either[Error, T] =
+      result.left.map(_.prependPath(sourceLocation.withBranch(branch)))
   }
 }

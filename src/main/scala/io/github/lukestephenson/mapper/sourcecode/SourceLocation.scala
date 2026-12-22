@@ -13,5 +13,6 @@ object SourceLocation {
 
   extension (sourceLocation: SourceLocation) {
     def withIndex(index: Int): SourceLocation = s"$sourceLocation[$index]"
+    def withBranch(branch: String): SourceLocation = s"$sourceLocation/$branch"
   }
 }
