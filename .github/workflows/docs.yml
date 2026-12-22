@@ -2,7 +2,7 @@ name: Documentation
 
 on:
   push:
-    branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -19,6 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - uses: actions/setup-java@v5
         with:
@@ -28,11 +31,14 @@ jobs:
 
       - uses: sbt/setup-sbt@v1
 
+      - name: Fail if version is a snapshot
+        run: sbt docs/checkReleaseVersion
+
       - name: Generate docs with mdoc
         run: sbt docs/mdoc
 
-      - name: Copy Jekyll config
-        run: cp docs/_config.yml target/docs-site/_config.yml
+      - name: Copy Jekyll config and layouts
+        run: cp -R docs/_config.yml docs/_layouts docs/_includes target/docs-site/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
