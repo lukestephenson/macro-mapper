@@ -55,6 +55,10 @@ lazy val root = (project in file("."))
 
 libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test
 
+lazy val checkReleaseVersion = taskKey[Unit](
+  "Fails if the current version is a snapshot, to keep snapshots out of the published docs"
+)
+
 lazy val docs = project
   .in(file("macro-mapper-docs"))
   .dependsOn(root)
@@ -63,6 +67,11 @@ lazy val docs = project
     mdocIn := file("docs"),
     mdocOut := file("target/docs-site"),
     mdocVariables := Map("VERSION" -> version.value),
+    checkReleaseVersion := {
+      val v = version.value
+      if (v.endsWith("-SNAPSHOT"))
+        sys.error(s"Refusing to generate docs with snapshot version $v — run from a clean v* tag checkout")
+    },
     scalacOptions ~= (_.filterNot(_.startsWith("-W")).filterNot(_ == "-Xfatal-warnings")),
     publish / skip := true
   )

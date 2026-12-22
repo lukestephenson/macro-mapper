@@ -5,6 +5,13 @@ title: Usage
 
 # Usage
 
+**On this page:**
+[Basic mapping](#basic-mapping) ·
+[Option unwrapping](#option-unwrapping) ·
+[Nested case classes](#nested-case-classes) ·
+[Error handling](#error-handling) ·
+[Compile-time safety](#compile-time-safety)
+
 ## Basic mapping
 
 For case classes with matching field names and types, derive a mapper with `MapperMacros.derived`:
